@@ -197,6 +197,10 @@ spec:
             - --v8-max-heap-mb
             - {{ int .Values.config.v8MaxHeapMb | quote }}
             {{- end }}
+            {{- if gt (int .Values.config.v8MaglevInvocationCount) 0 }}
+            - --v8-maglev-invocation-count
+            - {{ int .Values.config.v8MaglevInvocationCount | quote }}
+            {{- end }}
             {{- range .Values.config.blockUrls }}
             - --block-urls
             - {{ . | quote }}

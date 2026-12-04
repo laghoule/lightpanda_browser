@@ -95,7 +95,7 @@ list and inline comments.
 | --- | --- | --- |
 | `replicaCount` | Number of pod replicas (ignored if `autoscaling.enabled`) | `1` |
 | `image.repository` | Container image repository | `lightpanda/browser` |
-| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.6"` |
+| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.7"` |
 | `image.digest` | Image digest, takes precedence over `tag` if set | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `imagePullSecrets` | Image pull secrets | `[]` |
@@ -135,7 +135,7 @@ list and inline comments.
 | `config.blockPrivateNetworks` | Block requests to private/internal networks | `false` |
 | `config.cors` | Enforce CORS checks on cross-origin fetch/XHR (`false` passes `--disable-features cors`) | `true` |
 | `config.corsStoreEntryLimit` | Max entries in the CORS store (`0` = engine default) | `1000` |
-| `config.experimentalFeatures` | Experimental upstream features (`--experimental-features`, e.g. `animation`, `serviceworker`, `privatecache`). `privatecache` lets the HTTP cache store responses with `Set-Cookie` (header stripped) and requires `config.httpCacheDir`; see the upstream caveat below | `[]` |
+| `config.experimentalFeatures` | Experimental upstream features (`--experimental-features`, e.g. `animation`, `serviceworker`, `privatecache`, `webgl`). `privatecache` lets the HTTP cache store responses with `Set-Cookie` (header stripped) and requires `config.httpCacheDir`; `webgl` returns a no-op WebGL context instead of `null` so renderers without a fallback start; see the upstream caveat below | `[]` |
 | `config.cookieJar` | Cookie jar file (`--cookie-jar`), saved when a connection closes; mount a volume to persist it | `""` |
 | `config.loadResources` | Sub-resources to load: `image`, `iframe`, `worker`, `stylesheet`, `beacon`, `none` (the list replaces the upstream default) | `[]` |
 | `config.watchdogMs` | Watchdog timeout, in milliseconds | `30000` |
@@ -155,6 +155,7 @@ list and inline comments.
 | `config.v8GcHintFloorMb` | Deprecated alias of `config.v8GcRequestMinMb` — the flag was renamed from `--v8-gc-hint-floor-mb` in Lightpanda 1.0.5. Honored only while `config.v8GcRequestMinMb` is `0`, and always passed under the new flag name | `0` |
 | `config.v8GcAutoMinMb` | Heap size below which V8 doesn't start a full GC on its own, in MiB (`--v8-gc-auto-min-mb`, `0` = upstream default) | `0` |
 | `config.v8MaxHeapMb` | V8 max heap size, in MB (`0` = engine default) | `0` |
+| `config.v8MaglevInvocationCount` | Roughly the number of calls after which V8 compiles a function with Maglev (`--v8-maglev-invocation-count`, 1–16000). Lower values compile sooner at the cost of more CPU; `0` = upstream default | `0` |
 | `config.blockUrls` | URL patterns to block | `[]` |
 | `config.blockCidrs` | CIDR ranges to block | `[]` |
 | `config.adblockLists` | Adblock list URLs/paths to load | `[]` |
