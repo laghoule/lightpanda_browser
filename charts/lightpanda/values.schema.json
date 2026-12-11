@@ -60,7 +60,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["image", "iframe", "worker", "stylesheet", "beacon", "none"]
+            "enum": ["image", "iframe", "worker", "stylesheet", "beacon", "media", "none"]
           },
           "uniqueItems": true
         },
