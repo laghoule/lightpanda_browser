@@ -5,6 +5,36 @@ entries:
       artifacthub.io/license: GPL-3.0
     apiVersion: v2
     appVersion: 1.0.8
+    created: "2026-12-13T15:06:35.130351405Z"
+    description: A Helm chart for Lightpanda Browser - AI-native headless browser
+      for web automation, scraping, CDP/WebDriver and MCP
+    digest: 7ae806033b0dcd991b45322b29f7ec706972dd319ba8b40d73388ea7b6018a50
+    home: https://lightpanda.io
+    keywords:
+    - lightpanda
+    - browser
+    - headless
+    - cdp
+    - mcp
+    - scraping
+    - automation
+    - playwright
+    - puppeteer
+    maintainers:
+    - email: pgauthier@nihilisme.ca
+      name: laghoule
+      url: https://github.com/laghoule
+    name: lightpanda
+    sources:
+    - https://github.com/lightpanda-io/browser
+    type: application
+    urls:
+    - https://github.com/laghoule/lightpanda_browser/releases/download/lightpanda-0.14.0/lightpanda-0.14.0.tgz
+    version: 0.14.0
+  - annotations:
+      artifacthub.io/license: GPL-3.0
+    apiVersion: v2
+    appVersion: 1.0.8
     created: "2026-12-11T21:24:35.481607883Z"
     description: A Helm chart for Lightpanda Browser - AI-native headless browser
       for web automation and scraping
@@ -465,4 +495,4 @@ entries:
     urls:
     - https://github.com/laghoule/lightpanda_browser/releases/download/lightpanda-0.1.1/lightpanda-0.1.1.tgz
     version: 0.1.1
-generated: "2026-12-11T21:24:35.481740182Z"
+generated: "2026-12-13T15:06:35.130487209Z"
