@@ -1,14 +1,15 @@
 apiVersion: v2
 name: lightpanda
-description: A Helm chart for Lightpanda Browser - AI-native headless browser for web automation and scraping
+description: A Helm chart for Lightpanda Browser - AI-native headless browser for web automation, scraping, CDP/WebDriver and MCP
 type: application
-version: 0.13.0
+version: 0.14.0
 appVersion: "1.0.8"
 keywords:
   - lightpanda
   - browser
   - headless
   - cdp
+  - mcp
   - scraping
   - automation
   - playwright

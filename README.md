@@ -10,7 +10,7 @@ repository via GitHub Pages.
 
 | Chart | Description |
 | --- | --- |
-| [`lightpanda`](./charts/lightpanda) | [Lightpanda Browser](https://lightpanda.io) — AI-native headless browser, deployed as a CDP/WebDriver Bidi server |
+| [`lightpanda`](./charts/lightpanda) | [Lightpanda Browser](https://lightpanda.io) — AI-native headless browser, deployed as a CDP/WebDriver Bidi server or an MCP HTTP server |
 
 See each chart's own `README.md` for detailed configuration options.
 

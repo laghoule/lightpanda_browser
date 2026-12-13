@@ -1,6 +1,7 @@
-Lightpanda Browser has been deployed!
+{{- $mode := .Values.server.mode | default "serve" }}
+Lightpanda Browser{{ if eq $mode "mcp" }} (MCP mode){{ end }} has been deployed!
 
-1. Get the CDP service endpoint:
+1. Get the {{ if eq $mode "mcp" }}MCP{{ else }}CDP{{ end }} service endpoint:
 
 {{- if .Values.ingress.enabled }}
 {{- range $host := .Values.ingress.hosts }}
@@ -11,20 +12,24 @@ Lightpanda Browser has been deployed!
 {{- else if contains "NodePort" .Values.service.type }}
   export NODE_PORT=$(kubectl get --namespace {{ .Release.Namespace }} -o jsonpath="{.spec.ports[0].nodePort}" services {{ include "lightpanda.fullname" . }})
   export NODE_IP=$(kubectl get nodes --namespace {{ .Release.Namespace }} -o jsonpath="{.items[0].status.addresses[0].address}")
-  echo ws://$NODE_IP:$NODE_PORT
+  echo {{ if eq $mode "mcp" }}http{{ else }}ws{{ end }}://$NODE_IP:$NODE_PORT
 {{- else if contains "LoadBalancer" .Values.service.type }}
   NOTE: It may take a few minutes for the LoadBalancer IP to be available.
         You can watch its status by running 'kubectl get --namespace {{ .Release.Namespace }} svc -w {{ include "lightpanda.fullname" . }}'
   export SERVICE_IP=$(kubectl get svc --namespace {{ .Release.Namespace }} {{ include "lightpanda.fullname" . }} --template "{{ "{{ range (index .status.loadBalancer.ingress 0) }}{{ . }}{{ end }}" }}")
-  echo ws://$SERVICE_IP:{{ .Values.service.port }}
+  echo {{ if eq $mode "mcp" }}http{{ else }}ws{{ end }}://$SERVICE_IP:{{ .Values.service.port }}
 {{- else if contains "ClusterIP" .Values.service.type }}
   export POD_NAME=$(kubectl get pods --namespace {{ .Release.Namespace }} -l "app.kubernetes.io/name={{ include "lightpanda.name" . }},app.kubernetes.io/instance={{ .Release.Name }}" -o jsonpath="{.items[0].metadata.name}")
   export CONTAINER_PORT=$(kubectl get pod --namespace {{ .Release.Namespace }} $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
-  echo "Visit http://127.0.0.1:9222 to use your CDP endpoint"
+  echo "Visit http://127.0.0.1:9222 to use your {{ if eq $mode "mcp" }}MCP{{ else }}CDP{{ end }} endpoint"
   kubectl --namespace {{ .Release.Namespace }} port-forward $POD_NAME 9222:$CONTAINER_PORT
 {{- end }}
 
+{{- if eq $mode "mcp" }}
+2. POST JSON-RPC to the resulting http:// endpoint path `/mcp`; `initialize` returns the `Mcp-Session-Id` header used by later requests.
+{{- else }}
 2. Point your CDP client (Puppeteer, Playwright, etc.) at the resulting ws:// endpoint.
+{{- end }}
 
 3. Check the deployment status:
 

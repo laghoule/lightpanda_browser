@@ -1,0 +1,8 @@
+# Installed by chart-testing (`ct install`) in addition to the default values,
+# so CI exercises the MCP subcommand, its TCP probes and the `mcp` port name.
+server:
+  mode: mcp
+mcp:
+  tools: goto,markdown
+metrics:
+  enabled: false

@@ -12,7 +12,17 @@ nameOverride: ""
 fullnameOverride: ""
 
 server:
+  # Subcommand to run: `serve` (CDP/WebDriver, the default) or `mcp` (MCP
+  # server, JSON-RPC over HTTP on POST /mcp). In `mcp` mode the serve-only
+  # options below (protocols, CDP connection limits, advertiseHost,
+  # remoteAllowOrigins, cdpAllowTimezoneOverride) are not passed, monitoring
+  # objects and HTTP probes are disabled, and the container/Service port is
+  # named `mcp`.
+  mode: serve
+  # `mcp` defaults to loopback when `--host` is omitted, so this default (all
+  # interfaces) is what makes the MCP server reachable from another pod.
   host: "0.0.0.0"
+  # CDP/WebDriver listening port (serve) or MCP HTTP port (mcp).
   port: 9222
   protocols:
     - cdp
@@ -22,6 +32,7 @@ server:
   # host/port/advertiseHost: when set they are not passed, and the container
   # port, Service and HTTP probes are omitted. Share the socket with another
   # container through `extraVolumes`/`extraVolumeMounts` (e.g. an emptyDir).
+  # Not supported with `mode: mcp`, which is served over host/port.
   unixSocket: ""
   # Origins allowed to open CDP connections that send an `Origin` header
   # (`--remote-allow-origins`, repeatable). Rejected by default, like Chrome.
@@ -37,6 +48,14 @@ server:
   maxMessageSize: 1048576
   maxHttpMessageSize: 4096
   httpSessionTimeout: 60
+
+mcp:
+  # Tools exposed by the MCP server (`--tools`, repeatable). When empty, every
+  # upstream tool is exposed. Accepts either a comma-separated string or a
+  # YAML list; an unknown tool name makes Lightpanda exit at startup.
+  # Run `lightpanda mcp --list-tools` for the full list, or see
+  # https://github.com/lightpanda-io/browser for the current tool set.
+  tools: []
 
 config:
   logLevel: "info"
@@ -158,6 +177,12 @@ service:
   port: 9222
   nodePort: null
   annotations: {}
+  # Additional Service ports, published alongside `service.port`. Each item
+  # takes `name`, `port`, `targetPort` and optionally `protocol` (default
+  # TCP). A named `targetPort` must match a declared container port; a
+  # numeric one is passed through as-is (e.g. for a sidecar injected by a
+  # mutating webhook).
+  extraPorts: []
 
 ingress:
   enabled: false

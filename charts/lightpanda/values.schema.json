@@ -23,6 +23,7 @@
     "server": {
       "type": "object",
       "properties": {
+        "mode": { "type": "string", "enum": ["serve", "mcp"] },
         "host": { "type": "string" },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "protocols": {
@@ -39,6 +40,17 @@
         "maxMessageSize": { "type": "integer", "minimum": 0 },
         "maxHttpMessageSize": { "type": "integer", "minimum": 0 },
         "httpSessionTimeout": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "properties": {
+        "tools": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+          ]
+        }
       }
     },
     "config": {
@@ -133,7 +145,20 @@
         "type": { "type": "string", "enum": ["ClusterIP", "NodePort", "LoadBalancer", "ExternalName"] },
         "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
         "nodePort": { "type": ["integer", "null"], "minimum": 0, "maximum": 65535 },
-        "annotations": { "type": "object" }
+        "annotations": { "type": "object" },
+        "extraPorts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "targetPort": { "type": ["integer", "string"] },
+              "protocol": { "type": "string", "enum": ["TCP", "UDP", "SCTP"] }
+            },
+            "required": ["name", "port", "targetPort"]
+          }
+        }
       }
     },
     "ingress": {
