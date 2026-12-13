@@ -1,6 +1,25 @@
+{{- $mode := .Values.server.mode | default "serve" }}
+{{- $mcp := .Values.mcp | default dict }}
+{{- if and (eq $mode "mcp") .Values.server.unixSocket }}
+{{- fail "server.unixSocket is not supported in mcp mode: the MCP server is reached over HTTP on server.host/server.port" }}
+{{- end }}
 {{- if .Values.server.unixSocket }}
 {{- if or .Values.ingress.enabled .Values.httpRoute.enabled (and .Values.metrics.enabled .Values.metrics.serviceMonitor.enabled) }}
 {{- fail "server.unixSocket disables the TCP listener and the Service: ingress, httpRoute and metrics.serviceMonitor cannot be enabled with it" }}
+{{- end }}
+{{- end }}
+{{- $portName := include "lightpanda.portName" . }}
+{{- $tools := list }}
+{{- if and (eq $mode "mcp") $mcp.tools }}
+{{- if kindIs "string" $mcp.tools }}
+{{- range splitList "," $mcp.tools }}
+{{- $tool := trim . }}
+{{- if $tool }}
+{{- $tools = append $tools $tool }}
+{{- end }}
+{{- end }}
+{{- else }}
+{{- $tools = $mcp.tools }}
 {{- end }}
 {{- end }}
 apiVersion: apps/v1
@@ -43,7 +62,7 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           command:
             - lightpanda
-            - serve
+            - {{ $mode }}
           # NOTE: the lightpanda CLI parser requires `--flag value` as two
           # separate tokens; it does NOT accept `--flag=value` (no `=`
           # splitting in its arg parser). Every value-taking flag below must
@@ -63,6 +82,14 @@ spec:
             - {{ .Values.config.logLevel | quote }}
             - --log-format
             - {{ .Values.config.logFormat | quote }}
+            {{- if eq $mode "mcp" }}
+            {{- range $tools }}
+            - --tools
+            - {{ . | quote }}
+            {{- end }}
+            {{- else }}
+            {{- /* `--protocol`, the CDP connection limits and the origin/CDP
+                   overrides only exist for `serve`; `mcp` rejects them. */}}
             {{- range .Values.server.protocols }}
             - --protocol
             - {{ . | quote }}
@@ -90,16 +117,19 @@ spec:
             - --cdp-max-http-message-size
             - {{ int .Values.server.maxHttpMessageSize | quote }}
             {{- end }}
+            {{- end }}
             {{- if .Values.server.httpSessionTimeout }}
             - --http-session-timeout
             - {{ int .Values.server.httpSessionTimeout | quote }}
             {{- end }}
+            {{- if eq $mode "serve" }}
             {{- range .Values.server.remoteAllowOrigins }}
             - --remote-allow-origins
             - {{ . | quote }}
             {{- end }}
             {{- if not .Values.metrics.enabled }}
             - --disable-metrics
+            {{- end }}
             {{- end }}
             {{- if .Values.config.obeyRobots }}
             - --obey-robots
@@ -222,7 +252,7 @@ spec:
             {{- end }}
           {{- if not .Values.server.unixSocket }}
           ports:
-            - name: cdp
+            - name: {{ $portName }}
               containerPort: {{ int .Values.server.port }}
               protocol: TCP
           {{- end }}
@@ -252,18 +282,18 @@ spec:
           envFrom:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if and (has "cdp" .Values.server.protocols) (not .Values.server.unixSocket) }}
+          {{- if or (and (has "cdp" .Values.server.protocols) (not .Values.server.unixSocket)) (and (eq $mode "mcp") (not .Values.server.unixSocket)) }}
           {{- with .Values.livenessProbe }}
           livenessProbe:
-            {{- toYaml . | nindent 12 }}
+            {{- include "lightpanda.probe" (dict "probe" . "mode" $mode "portName" $portName) | nindent 12 }}
           {{- end }}
           {{- with .Values.readinessProbe }}
           readinessProbe:
-            {{- toYaml . | nindent 12 }}
+            {{- include "lightpanda.probe" (dict "probe" . "mode" $mode "portName" $portName) | nindent 12 }}
           {{- end }}
           {{- with .Values.startupProbe }}
           startupProbe:
-            {{- toYaml . | nindent 12 }}
+            {{- include "lightpanda.probe" (dict "probe" . "mode" $mode "portName" $portName) | nindent 12 }}
           {{- end }}
           {{- end }}
           resources:

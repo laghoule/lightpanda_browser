@@ -1,20 +1,23 @@
 # Lightpanda Browser Helm Chart
 
 A Helm chart to deploy [Lightpanda Browser](https://lightpanda.io) — an
-AI-native, headless browser written in Zig — as a CDP/WebDriver Bidi server
-on Kubernetes, for web automation and scraping with Puppeteer, Playwright,
-or any CDP-compatible client.
+AI-native, headless browser written in Zig — on Kubernetes, either as a
+CDP/WebDriver Bidi server for web automation and scraping with Puppeteer,
+Playwright, or any CDP-compatible client, or as an MCP (Model Context
+Protocol) HTTP server for MCP clients such as Open WebUI.
 
 - **Upstream project:** https://github.com/lightpanda-io/browser
 
 ## Introduction
 
-This chart deploys Lightpanda's `serve` mode, which exposes a
+By default this chart deploys Lightpanda's `serve` mode, which exposes a
 CDP (Chrome DevTools Protocol) and/or WebDriver Bidi endpoint over a
-WebSocket connection. It includes production-ready defaults: a restricted
-security context, liveness/readiness/startup probes, optional autoscaling,
-`PodDisruptionBudget`, `NetworkPolicy`, and Prometheus `ServiceMonitor`
-support.
+WebSocket connection. Set `server.mode: mcp` to run the `mcp` subcommand
+instead, which serves JSON-RPC over HTTP on `POST /mcp` (no CDP listener in
+that process). Both modes keep the same production-ready defaults: a
+restricted security context, liveness/readiness/startup probes, optional
+autoscaling, `PodDisruptionBudget`, `NetworkPolicy`, and Prometheus
+monitoring support (serve only).
 
 ## Prerequisites
 
@@ -82,6 +85,9 @@ const browser = await puppeteer.connect({
 
 See the [Notes](#post-install-notes) printed after `helm install` for
 connection instructions tailored to your `service.type`/`ingress` settings.
+With `server.mode: mcp`, point the client at `http://<service>:<port>/mcp`
+instead (JSON-RPC over `POST`, with the `Mcp-Session-Id` header returned by
+`initialize`).
 
 ## Configuration
 
@@ -102,28 +108,43 @@ list and inline comments.
 | `nameOverride` | Override the chart name | `""` |
 | `fullnameOverride` | Override the full release name | `""` |
 
-### Server (`lightpanda serve` flags)
+### Server (`lightpanda serve` / `lightpanda mcp`)
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `server.host` | Bind address inside the container | `0.0.0.0` |
-| `server.port` | CDP/WebDriver listening port | `9222` |
-| `server.protocols` | Protocols to enable: `cdp` and/or `webdriver` | `[cdp]` |
-| `server.advertiseHost` | Host advertised to clients (behind a proxy/ingress) | `""` |
-| `server.unixSocket` | Listen on a Unix domain socket (`--unix-socket`, absolute path without `:`) instead of TCP. Mutually exclusive with `host`/`port`/`advertiseHost`: the container port, Service and probes are omitted, and `ingress`, `httpRoute` and `metrics.serviceMonitor` cannot be enabled | `""` |
-| `server.remoteAllowOrigins` | Origins allowed to open CDP connections that send an `Origin` header (`--remote-allow-origins`); rejected by default | `[]` |
-| `server.cdpAllowTimezoneOverride` | Allow CDP `Emulation.setTimezoneOverride` to change the process-wide time zone (`--cdp-allow-timezone-override`). Off by default: the override affects every connection, not only the one that asked; without the flag the command is ignored with a warning | `false` |
-| `server.maxConnections` | Max concurrent CDP connections | `16` |
-| `server.maxPendingConnections` | Max pending CDP connections | `128` |
-| `server.maxMessageSize` | Max CDP message size, in bytes | `1048576` |
-| `server.maxHttpMessageSize` | Max HTTP message size, in bytes | `4096` |
-| `server.httpSessionTimeout` | HTTP session timeout, in seconds | `60` |
+| `server.mode` | Subcommand to run: `serve` (CDP/WebDriver) or `mcp` (MCP over HTTP). The default is unchanged from previous chart versions | `serve` |
+| `server.host` | Bind address inside the container. In MCP mode, the upstream default is loopback, so keep this all-interfaces value to make the server reachable from another pod | `0.0.0.0` |
+| `server.port` | CDP/WebDriver listening port (serve) or MCP HTTP port (mcp) | `9222` |
+| `server.protocols` | Protocols to enable: `cdp` and/or `webdriver` (serve only; not passed in mcp mode) | `[cdp]` |
+| `server.advertiseHost` | Host advertised to clients behind a proxy/ingress (serve only) | `""` |
+| `server.unixSocket` | Listen on a Unix domain socket (`--unix-socket`, absolute path without `:`) instead of TCP. Mutually exclusive with `host`/`port`/`advertiseHost`: the container port, Service and probes are omitted, and `ingress`, `httpRoute` and `metrics.serviceMonitor` cannot be enabled. Not supported with `server.mode=mcp` | `""` |
+| `server.remoteAllowOrigins` | Origins allowed to open CDP connections that send an `Origin` header (`--remote-allow-origins`); rejected by default (serve only) | `[]` |
+| `server.cdpAllowTimezoneOverride` | Allow CDP `Emulation.setTimezoneOverride` to change the process-wide time zone (`--cdp-allow-timezone-override`). Off by default: the override affects every connection, not only the one that asked; without the flag the command is ignored with a warning (serve only) | `false` |
+| `server.maxConnections` | Max concurrent CDP connections (serve only) | `16` |
+| `server.maxPendingConnections` | Max pending CDP connections (serve only) | `128` |
+| `server.maxMessageSize` | Max CDP message size, in bytes (serve only) | `1048576` |
+| `server.maxHttpMessageSize` | Max HTTP message size, in bytes (serve only) | `4096` |
+| `server.httpSessionTimeout` | HTTP session timeout, in seconds (`0` disables it). In MCP mode this closes an idle MCP session; a later request gets `404` and the client starts a new session | `60` |
 
-> **Note:** The bundled `livenessProbe`/`readinessProbe`/`startupProbe` use
-> an HTTP `GET /json/version` on the `cdp` port, which requires `cdp` to be
-> present in `server.protocols`. Probes are automatically omitted from the
-> rendered manifests if you only enable `webdriver`; provide your own probes
-> via a values override in that case if needed.
+> **Note:** In `serve` mode the bundled
+> `livenessProbe`/`readinessProbe`/`startupProbe` use an HTTP
+> `GET /json/version` on the `cdp` port, which requires `cdp` to be present
+> in `server.protocols`. Probes are automatically omitted from the rendered
+> manifests if you only enable `webdriver`; provide your own probes via a
+> values override in that case if needed. In `mcp` mode, all three probes are
+> rendered as a `tcpSocket` check on the `mcp` port instead, because the MCP
+> server answers `405` to every `GET` regardless of the route (so an HTTP
+> probe could never pass).
+
+### MCP server (`lightpanda mcp`)
+
+MCP mode exposes JSON-RPC 2.0 over HTTP: clients `POST /mcp`, with a
+`Mcp-Session-Id` header returned by `initialize`. There is no CDP/WebDriver
+listener and no `/metrics` endpoint in this mode.
+
+| Parameter | Description | Default |
+| --- | --- | --- |
+| `mcp.tools` | Tools exposed by the server (`--tools`, repeatable). Accepts a comma-separated string (`goto,markdown,tree`) or a YAML list. Empty exposes every upstream tool; an unknown name makes Lightpanda exit at startup. Common config keys (log, network, robots, timeouts, cache, V8, ...) remain honoured | `[]` |
 
 ### Browser configuration
 
@@ -197,9 +218,10 @@ list and inline comments.
 | Parameter | Description | Default |
 | --- | --- | --- |
 | `service.type` | Kubernetes Service type | `ClusterIP` |
-| `service.port` | Service port | `9222` |
+| `service.port` | Service port, targeting the active mode's port (`cdp` in serve, `mcp` in mcp) | `9222` |
 | `service.nodePort` | Fixed `NodePort` (only used when `service.type=NodePort`) | `null` |
 | `service.annotations` | Extra Service annotations | `{}` |
+| `service.extraPorts` | Additional Service ports (`name`, `port`, `targetPort`, optional `protocol`), published alongside the main port | `[]` |
 | `ingress.enabled` | Create an `Ingress` | `false` |
 | `ingress.className` | `IngressClass` name | `""` |
 | `ingress.hosts` | Ingress hosts/paths | see `values.yaml` |
@@ -226,7 +248,7 @@ list and inline comments.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
-| `metrics.enabled` | Expose Prometheus metrics (disables `--disable-metrics` flag) | `true` |
+| `metrics.enabled` | Expose Prometheus metrics in serve mode (`false` passes `--disable-metrics`). Ignored in mcp mode, where no metrics endpoint exists and the flag is rejected by the binary | `true` |
 | `metrics.serviceMonitor.enabled` | Create a Prometheus Operator `ServiceMonitor` | `false` |
 | `metrics.serviceMonitor.namespace` | Namespace for the `ServiceMonitor` | release namespace |
 | `metrics.serviceMonitor.interval` | Scrape interval | `30s` |
@@ -241,6 +263,13 @@ list and inline comments.
 | `metrics.grafanaDashboard.namespace` | Namespace for the dashboard `ConfigMap` | release namespace |
 | `metrics.grafanaDashboard.labels` | Labels on the `ConfigMap`; must match the sidecar's label selector | `grafana_dashboard: "1"` |
 | `metrics.grafanaDashboard.annotations` | Annotations on the `ConfigMap` (e.g. `grafana_folder: Lightpanda`) | `{}` |
+
+> **MCP mode:** the MCP server exposes no `/metrics` endpoint, and
+> `--disable-metrics` is not a valid `mcp` flag. With `server.mode=mcp` the
+> chart therefore never emits that flag and automatically skips the
+> `ServiceMonitor`, `PrometheusRule` and Grafana dashboard objects, even if
+> their `enabled` keys are `true`. Set `metrics.enabled: false` in your values
+> to make the intent explicit.
 
 #### Grafana dashboard
 
@@ -505,6 +534,28 @@ extraVolumeMounts:
     mountPath: /var/cache/lightpanda
 ```
 
+### Serve Lightpanda as an MCP HTTP server
+
+This replaces the CDP server in the same Deployment (one subcommand per
+process) and exposes the MCP port through the Service. `server.host` must be
+an all-interfaces address: `lightpanda mcp` binds only loopback by default.
+
+```yaml
+server:
+  mode: mcp
+  host: "[IP_ADDRESS]"
+  port: 9222
+mcp:
+  tools: goto,markdown,links,tree,interactiveElements,findElement,click,fill,press,selectOption,setChecked,waitForSelector,waitForState,extract,getUrl
+metrics:
+  enabled: false
+```
+
+Point the MCP client at `http://<service>:9222/mcp`. Health checks use
+`tcpSocket` on the `mcp` port because every `GET` returns `405`. To add a
+second published port (for example a sidecar injected separately), use
+`service.extraPorts` instead of changing `service.port`.
+
 ### Enable autoscaling
 
 ```yaml
@@ -543,6 +594,8 @@ charts/lightpanda/
 ├── values.schema.json
 ├── .helmignore
 ├── README.md
+├── ci/
+│   └── mcp-values.yaml
 ├── dashboards/
 │   └── lightpanda.json
 └── templates/

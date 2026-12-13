@@ -1,4 +1,5 @@
 {{- if not .Values.server.unixSocket }}
+{{- $portName := include "lightpanda.portName" . }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -13,12 +14,18 @@ spec:
   type: {{ .Values.service.type }}
   ports:
     - port: {{ int .Values.service.port }}
-      targetPort: cdp
+      targetPort: {{ $portName }}
       protocol: TCP
-      name: cdp
+      name: {{ $portName }}
       {{- if and (eq .Values.service.type "NodePort") .Values.service.nodePort }}
       nodePort: {{ int .Values.service.nodePort }}
       {{- end }}
+    {{- range .Values.service.extraPorts }}
+    - name: {{ .name | quote }}
+      port: {{ int .port }}
+      targetPort: {{ .targetPort }}
+      protocol: {{ .protocol | default "TCP" }}
+    {{- end }}
   selector:
     {{- include "lightpanda.selectorLabels" . | nindent 4 }}
 {{- end }}
