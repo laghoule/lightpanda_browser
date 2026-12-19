@@ -1,0 +1,16 @@
+# CODEOWNERS — who must review changes to what.
+#
+# This file only takes effect once a ruleset (or a classic branch protection
+# rule) on `main` enables "Require review from Code Owners"; see the one-time
+# setup in CONTRIBUTING.md.
+#
+# Everything in this repository is owned by the maintainer. The CI/CD files
+# are called out explicitly because they are the highest-privilege files here:
+# the release workflow runs with `contents: write`, creates GitHub Releases
+# and pushes the Helm repository index to `gh-pages`.
+
+*                        @laghoule
+
+# Workflows, and anything else that configures them, run with repository
+# write access — a change here should always be reviewed.
+/.github/                @laghoule

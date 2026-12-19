@@ -44,10 +44,13 @@ helm install my-lightpanda ./charts/lightpanda
 │   ├── workflows/
 │   │   ├── lint-test.yaml   # ct lint/install on pull requests
 │   │   └── release.yaml     # chart-releaser on push to main
+│   ├── CODEOWNERS           # required review for CI/CD changes
 │   └── dependabot.yml       # keep GitHub Actions versions up to date
 ├── charts/
 │   └── lightpanda/          # the Lightpanda Browser chart
 ├── ct.yaml                  # chart-testing configuration
+├── CONTRIBUTING.md          # repo setup, release process, local validation
+├── SECURITY.md              # how to report a vulnerability
 └── LICENSE
 ```
 

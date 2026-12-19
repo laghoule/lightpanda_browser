@@ -160,7 +160,7 @@ placeholder back in place of the substituted value.
 | `config.logLevel` | Log level: `debug`, `info`, `warn`, `error`, `fatal` | `info` |
 | `config.logFormat` | Log format: `logfmt`, `json`, `pretty` | `logfmt` |
 | `config.obeyRobots` | Respect `robots.txt` | `true` |
-| `config.blockPrivateNetworks` | Block requests to private/internal networks | `false` |
+| `config.blockPrivateNetworks` | Block requests to private/internal networks (`--block-private-networks`). Off by default, since scraping an intranet is a legitimate use; turn it on when the URLs reaching the browser are not under your control, so it can't be pointed at cluster-internal services, RFC1918 ranges or the cloud metadata endpoint | `false` |
 | `config.cors` | Enforce CORS checks on cross-origin fetch/XHR (`false` passes `--disable-features cors`) | `true` |
 | `config.corsStoreEntryLimit` | Max entries in the CORS store (`0` = engine default) | `1000` |
 | `config.experimentalFeatures` | Experimental upstream features (`--experimental-features`, e.g. `animation`, `serviceworker`, `privatecache`, `webgl`, `sharedbrowser`). `privatecache` makes the HTTP cache (requires `config.httpCacheDir`) act as a private cache: it also stores responses with `Set-Cookie` (header stripped), `Cache-Control: private`, and responses to requests with `Authorization`; `sharedbrowser` (serve only) makes every CDP connection join one shared browser instead of getting its own, and closing the first connection closes the others; `webgl` returns a no-op WebGL context instead of `null` so renderers without a fallback start; `computedstyle` is obsolete since 1.0.10 — `getComputedStyle` reads every property from the style sheets (inheritance, `var()`) by default and the flag is ignored; see the upstream caveat below | `[]` |
@@ -189,7 +189,7 @@ placeholder back in place of the substituted value.
 | `config.adblockLists` | Adblock list URLs/paths to load | `[]` |
 | `config.proxy.enabled` | Route outbound traffic through an HTTP proxy | `false` |
 | `config.proxy.httpProxy` | Proxy URL | `""` |
-| `config.proxy.proxyBearerToken` | Bearer token for the proxy, set as plain env var | `""` |
+| `config.proxy.proxyBearerToken` | Bearer token for the proxy, rendered as a plain env var `value` — readable by anyone who can read the Deployment. Prefer `config.proxy.existingSecret` for a real credential | `""` |
 | `config.proxy.existingSecret` | Existing Secret name holding the proxy bearer token | `""` |
 | `config.proxy.existingSecretKey` | Key within `existingSecret` (default `token`) | `""` |
 
@@ -214,11 +214,27 @@ placeholder back in place of the substituted value.
 | `tmpVolume.enabled` | Mount an `emptyDir` at `/tmp` (required since the root filesystem is read-only) | `true` |
 | `tmpVolume.sizeLimit` | Optional size limit for the `/tmp` `emptyDir` | `""` (unbounded) |
 | `serviceAccount.create` | Create a dedicated `ServiceAccount` | `true` |
-| `serviceAccount.automount` | Automount the service account token | `true` |
+| `serviceAccount.automount` | Mount the ServiceAccount token in the pod. The chart itself needs no Kubernetes API access, so this is off by default | `false` |
 | `serviceAccount.name` | Existing/override `ServiceAccount` name | `""` |
 | `networkPolicy.enabled` | Create a `NetworkPolicy` | `false` |
 | `networkPolicy.ingress` | Ingress rules (defaults to allow-all from any source on the server port) | `[]` |
 | `networkPolicy.egress` | Egress rules (defaults to allow-all — the browser needs outbound internet access) | `[]` |
+
+Two security-relevant defaults are deliberately the permissive one, because
+the restricted choice breaks legitimate uses:
+
+- The ServiceAccount token is **not** mounted (`serviceAccount.automount:
+  false`): nothing in the chart calls the API server. Set it to `true` if a
+  sidecar or a script in the pod needs the API.
+- Requests to private/internal networks are **allowed**
+  (`config.blockPrivateNetworks: false`), since scraping an intranet is a
+  valid use. When the URLs are not under your control, turn it on, and/or add
+  `config.blockCidrs`; otherwise the browser can reach cluster-internal
+  services and cloud metadata endpoints.
+
+Also prefer `config.proxy.existingSecret` over
+`config.proxy.proxyBearerToken`: the latter is rendered as a plain env var
+value, visible to anyone who can read the Deployment.
 
 ### Networking
 

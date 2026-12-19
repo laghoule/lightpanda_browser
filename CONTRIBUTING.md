@@ -11,33 +11,55 @@ These steps must be performed once, in the GitHub repository settings, by
 whoever administers this repo (they can't be done from chart files alone):
 
 1. **Push this repository to GitHub**, with `main` as the default branch.
-2. **Workflow permissions:** in *Settings → Actions → General → Workflow
-   permissions*, select **"Read and write permissions"**. Do this *before*
-   the first push/run — the release workflow needs it to push to the
-   `gh-pages` branch and create releases using the default `GITHUB_TOKEN`.
-3. **First release:** push/merge a change to `main` that touches
+2. **Workflow permissions:** leave the default — **"Read repository contents
+   and packages permission"** (the restricted setting). Do *not* switch it to
+   "Read and write permissions": every workflow declares the scopes it needs
+   in its own `permissions:` block (`release.yaml` grants `contents: write`
+   to the release job only, `lint-test.yaml` only `contents: read`), and any
+   scope a workflow does not declare is set to `none`. The repository-wide
+   permissive setting is therefore unnecessary — and it would silently give
+   repository write access to any workflow that forgets its `permissions:`
+   block.
+3. **Protect `main`:** add a ruleset (or a classic branch protection rule) on
+   `main` requiring a pull request and at least one approving review, and
+   enable **Require review from Code Owners** so the paths in
+   `.github/CODEOWNERS` — starting with `.github/workflows/**`, which runs
+   with repository write access — need an explicit review before merge.
+4. **First release:** push/merge a change to `main` that touches
    `charts/**` (e.g. the initial commit), or manually trigger the
    **Release Charts** workflow from the *Actions* tab (`workflow_dispatch`).
    This lets `chart-releaser` create the `gh-pages` branch itself (as an
    orphan branch containing `index.yaml` + the packaged `.tgz`) — **do not**
    create `gh-pages` manually from the GitHub UI, or it won't be in the
    format `chart-releaser` expects.
-4. **Enable GitHub Pages:** in *Settings → Pages*, set **Source** to
+5. **Enable GitHub Pages:** in *Settings → Pages*, set **Source** to
    **"Deploy from a branch"**, branch **`gh-pages`**, folder **`/ (root)`**.
-   (This option only appears once `gh-pages` exists, i.e. after step 3 ran
+   (This option only appears once `gh-pages` exists, i.e. after step 4 ran
    successfully.)
-5. The chart repository is then served at
+6. The chart repository is then served at
    `https://laghoule.github.io/lightpanda_browser/`.
+
+A note for public repositories: `lint-test.yaml` installs the chart from a
+pull request on a `kind` cluster, so it runs that chart's container images on
+the runner. No secret is exposed to a fork — the `GITHUB_TOKEN` there is
+read-only and the runner is ephemeral — but an unreviewed run is still
+arbitrary code execution. Keep the default **Settings → Actions → General →
+Fork pull request workflows → Require approval for first-time contributors**,
+and read a contributor's `values.yaml` / `ci/*` overrides before approving.
 
 ### Troubleshooting: no release / empty `index.yaml`
 
 If the **Release Charts** run finishes green but no GitHub Release or tag
-appears, and `gh-pages` doesn't contain an `index.yaml`, it's almost always
-step 2 above being done *after* the run (permissions were still read-only
-when `chart-releaser` tried to push). Fix:
+appears, and `gh-pages` doesn't contain an `index.yaml`, the push itself
+failed — almost always because the token had no write access. The
+repository-wide *Settings → Actions → General → Workflow permissions* setting
+is **not** what grants it (that should stay on the restricted default); the
+job-level block in the workflow is. Fix:
 
-1. Confirm *Settings → Actions → General → Workflow permissions* is set to
-   **"Read and write permissions"**.
+1. Confirm that the `release` job in `release.yaml` still declares
+   `permissions: contents: write`. Without it every undeclared scope is
+   `none`, so `chart-releaser` can neither create the release nor push to
+   `gh-pages`.
 2. If a `gh-pages` branch already exists but was created manually (e.g. it's
    just a copy of `main` instead of an orphan branch with `index.yaml`),
    delete it (*Settings → Branches*, or `git push origin --delete gh-pages`).

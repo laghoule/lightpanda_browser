@@ -61,6 +61,11 @@ config:
   logLevel: "info"
   logFormat: "logfmt"
   obeyRobots: true
+  # Block requests to private/internal networks (`--block-private-networks`).
+  # Off by default, since scraping an intranet is a legitimate use. Enable it
+  # when the URLs reaching the browser are not under your control: otherwise
+  # the browser can be pointed at cluster-internal services, RFC1918 ranges,
+  # or the cloud metadata endpoint (169.254.169.254).
   blockPrivateNetworks: false
   # CORS is enforced by default since 1.0.0; false passes `--disable-features cors`
   cors: true
@@ -134,6 +139,9 @@ config:
   proxy:
     enabled: false
     httpProxy: ""
+    # Set as a plain env var (`value:`), so the token is readable by anyone
+    # who can read the Deployment (and by anything that can list pods in the
+    # namespace). Prefer `existingSecret` below for a real credential.
     proxyBearerToken: ""
     existingSecret: ""
     existingSecretKey: ""
@@ -148,7 +156,11 @@ extraEnvFrom: []
 
 serviceAccount:
   create: true
-  automount: true
+  # The chart needs no Kubernetes API access, so the token is not mounted by
+  # default (see the README's security notes). Set this to true if something
+  # in the pod (a sidecar, an init container, a script) needs to reach the API
+  # server with this ServiceAccount.
+  automount: false
   annotations: {}
   name: ""
 

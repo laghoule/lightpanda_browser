@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "charts/**"
-      - ".github/workflows/lint-test.yaml"
+      - ".github/workflows/**"
   push:
     branches:
       - main
     paths:
       - "charts/**"
-      - ".github/workflows/lint-test.yaml"
+      - ".github/workflows/**"
   workflow_dispatch: {}
 
 permissions:
