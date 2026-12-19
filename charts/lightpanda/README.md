@@ -101,7 +101,7 @@ list and inline comments.
 | --- | --- | --- |
 | `replicaCount` | Number of pod replicas (ignored if `autoscaling.enabled`) | `1` |
 | `image.repository` | Container image repository | `lightpanda/browser` |
-| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.8"` |
+| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.10"` |
 | `image.digest` | Image digest, takes precedence over `tag` if set | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `imagePullSecrets` | Image pull secrets | `[]` |
@@ -140,7 +140,14 @@ list and inline comments.
 
 MCP mode exposes JSON-RPC 2.0 over HTTP: clients `POST /mcp`, with a
 `Mcp-Session-Id` header returned by `initialize`. There is no CDP/WebDriver
-listener and no `/metrics` endpoint in this mode.
+listener and no `/metrics` endpoint in this mode. Since Lightpanda 1.0.9,
+tool failures — including invalid arguments, and `goto` landing on a 4xx/5xx
+page (`http_error`) or a bot challenge (`blocked`) — are returned as
+`isError` tool results with a stable code in `_meta["io.lightpanda/errorCode"]`
+rather than as JSON-RPC errors. Since Lightpanda 1.0.10, agent tools no
+longer leak `LP_*` values: the env tool answers `Set.` or `Not set.` instead
+of the value, and tool output that echoes an argument puts the `$LP_*`
+placeholder back in place of the substituted value.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
@@ -156,7 +163,7 @@ listener and no `/metrics` endpoint in this mode.
 | `config.blockPrivateNetworks` | Block requests to private/internal networks | `false` |
 | `config.cors` | Enforce CORS checks on cross-origin fetch/XHR (`false` passes `--disable-features cors`) | `true` |
 | `config.corsStoreEntryLimit` | Max entries in the CORS store (`0` = engine default) | `1000` |
-| `config.experimentalFeatures` | Experimental upstream features (`--experimental-features`, e.g. `animation`, `serviceworker`, `privatecache`, `webgl`, `computedstyle`). `privatecache` lets the HTTP cache store responses with `Set-Cookie` (header stripped) and requires `config.httpCacheDir`; `webgl` returns a no-op WebGL context instead of `null` so renderers without a fallback start; `computedstyle` makes `getComputedStyle` read every property from the style sheets (inheritance, `var()`) instead of only the properties the page set; see the upstream caveat below | `[]` |
+| `config.experimentalFeatures` | Experimental upstream features (`--experimental-features`, e.g. `animation`, `serviceworker`, `privatecache`, `webgl`, `sharedbrowser`). `privatecache` makes the HTTP cache (requires `config.httpCacheDir`) act as a private cache: it also stores responses with `Set-Cookie` (header stripped), `Cache-Control: private`, and responses to requests with `Authorization`; `sharedbrowser` (serve only) makes every CDP connection join one shared browser instead of getting its own, and closing the first connection closes the others; `webgl` returns a no-op WebGL context instead of `null` so renderers without a fallback start; `computedstyle` is obsolete since 1.0.10 — `getComputedStyle` reads every property from the style sheets (inheritance, `var()`) by default and the flag is ignored; see the upstream caveat below | `[]` |
 | `config.cookieJar` | Cookie jar file (`--cookie-jar`), saved when a connection closes; mount a volume to persist it | `""` |
 | `config.loadResources` | Sub-resources to load: `image`, `iframe`, `worker`, `stylesheet`, `beacon`, `media`, `none` (the list replaces the upstream default; `media` requests `<audio>`/`<video>` sources, for their status and duration) | `[]` |
 | `config.watchdogMs` | Watchdog timeout, in milliseconds | `30000` |
@@ -518,8 +525,10 @@ config:
 The cache directory must be writable; with the default read-only root
 filesystem, mount a volume there (or use `/tmp`). `privatecache` is
 experimental upstream: it caches responses that carry `Set-Cookie` after
-stripping the header, which can make later requests fail when the cookie
-store and the cache disagree.
+stripping the header, responses marked `Cache-Control: private`, and
+responses to requests with an `Authorization` header. Caching a response
+without its `Set-Cookie` can make later requests fail when the cookie store
+and the cache disagree.
 
 ```yaml
 config:
