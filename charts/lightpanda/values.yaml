@@ -3,7 +3,7 @@ replicaCount: 1
 image:
   repository: lightpanda/browser
   pullPolicy: IfNotPresent
-  tag: "1.0.10"
+  tag: "1.0.11"
   # If set, takes precedence over `tag` (e.g. sha256:abcdef...)
   digest: ""
 

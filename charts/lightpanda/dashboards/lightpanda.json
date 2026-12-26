@@ -2793,7 +2793,7 @@
     {
       "type": "row",
       "id": 40,
-      "title": "Memory: arena pool",
+      "title": "Memory: arenas",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2806,8 +2806,8 @@
     {
       "type": "timeseries",
       "id": 41,
-      "title": "Arena pool memory by instance",
-      "description": "Backing memory held by pooled arenas, including capacity retained on the free list",
+      "title": "Arena memory by instance",
+      "description": "Backing memory held by live arenas, including capacity retained across resets",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2881,9 +2881,9 @@
     },
     {
       "type": "timeseries",
-      "id": 42,
-      "title": "Arena pool hit ratio by bucket size",
-      "description": "Acquisitions served from the free list / all acquisitions",
+      "id": 44,
+      "title": "Arenas in flight by instance",
+      "description": "Arenas currently acquired and not yet released",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2900,162 +2900,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (size) (rate(arena_hit_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) / (sum by (size) (rate(arena_hit_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])) + sum by (size) (rate(arena_miss_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval])))",
-          "legendFormat": "{{size}}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "percentunit",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "none",
-              "group": "A"
-            },
-            "axisPlacement": "auto",
-            "gradientMode": "none"
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "id": 43,
-      "title": "Arena pool misses / s by bucket size",
-      "description": "Acquisitions that had to allocate a new arena",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 0,
-        "y": 118
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum by (size) (rate(arena_miss_total{job=~\"$job\",instance=~\"$instance\"}[$__rate_interval]))",
-          "legendFormat": "{{size}}",
-          "refId": "A",
-          "editorMode": "code",
-          "range": true
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "ops",
-          "custom": {
-            "drawStyle": "line",
-            "lineInterpolation": "linear",
-            "lineWidth": 1,
-            "fillOpacity": 20,
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "mode": "normal",
-              "group": "A"
-            },
-            "axisPlacement": "auto",
-            "gradientMode": "none"
-          },
-          "color": {
-            "mode": "palette-classic"
-          },
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "table",
-          "placement": "bottom",
-          "showLegend": true,
-          "calcs": [
-            "lastNotNull",
-            "max"
-          ]
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
-      "type": "timeseries",
-      "id": 44,
-      "title": "Arenas in flight by bucket size",
-      "description": "Arenas currently checked out of the pool. Above the bucket's max, every acquisition is a miss and every release is discarded.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${datasource}"
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 12,
-        "x": 12,
-        "y": 118
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${datasource}"
-          },
-          "expr": "sum by (size) (arena_inflight{job=~\"$job\",instance=~\"$instance\"})",
-          "legendFormat": "{{size}}",
+          "expr": "sum by (instance) (arena_inflight{job=~\"$job\",instance=~\"$instance\"})",
+          "legendFormat": "{{instance}}",
           "refId": "A",
           "editorMode": "code",
           "range": true
@@ -3118,7 +2964,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 126
+        "y": 118
       },
       "panels": []
     },
@@ -3135,7 +2981,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 127
+        "y": 119
       },
       "targets": [
         {
@@ -3211,7 +3057,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 127
+        "y": 119
       },
       "targets": [
         {
@@ -3287,7 +3133,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 135
+        "y": 127
       },
       "targets": [
         {
@@ -3363,7 +3209,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 135
+        "y": 127
       },
       "targets": [
         {
@@ -3450,7 +3296,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 143
+        "y": 135
       },
       "targets": [
         {
@@ -3526,7 +3372,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 143
+        "y": 135
       },
       "targets": [
         {
@@ -3602,7 +3448,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 151
+        "y": 143
       },
       "targets": [
         {

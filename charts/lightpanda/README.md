@@ -101,7 +101,7 @@ list and inline comments.
 | --- | --- | --- |
 | `replicaCount` | Number of pod replicas (ignored if `autoscaling.enabled`) | `1` |
 | `image.repository` | Container image repository | `lightpanda/browser` |
-| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.10"` |
+| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.11"` |
 | `image.digest` | Image digest, takes precedence over `tag` if set | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `imagePullSecrets` | Image pull secrets | `[]` |
@@ -147,7 +147,11 @@ page (`http_error`) or a bot challenge (`blocked`) — are returned as
 rather than as JSON-RPC errors. Since Lightpanda 1.0.10, agent tools no
 longer leak `LP_*` values: the env tool answers `Set.` or `Not set.` instead
 of the value, and tool output that echoes an argument puts the `$LP_*`
-placeholder back in place of the substituted value.
+placeholder back in place of the substituted value. Since Lightpanda 1.0.11,
+`getCookies` answers in JSON (the format `setCookies` accepts), the new
+`setCookies` tool adds cookies to the session including HttpOnly ones (a
+value may be a `$LP_*` placeholder), `extract` accepts `url`/`timeout`, and
+`goto` resolves relative URLs against the current page.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
@@ -316,8 +320,8 @@ This renders a `ConfigMap` labelled `grafana_dashboard: "1"`, which is what the
 Grafana dashboard sidecar (kube-prometheus-stack, the `grafana` chart, ...)
 looks for by default. The dashboard has `Data source`, `Job` and `Instance`
 variables, and covers server connections/commands, outbound HTTP
-(rate, errors, latency, size, cache), V8 heap and JS errors, arena pool
-memory, and robots.txt / CORS / adblock activity.
+(rate, errors, latency, size, cache), V8 heap and JS errors, arena memory,
+and robots.txt / CORS / adblock activity.
 
 #### Built-in alerting rules
 
