@@ -101,7 +101,7 @@ list and inline comments.
 | --- | --- | --- |
 | `replicaCount` | Number of pod replicas (ignored if `autoscaling.enabled`) | `1` |
 | `image.repository` | Container image repository | `lightpanda/browser` |
-| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.11"` |
+| `image.tag` | Image tag (defaults to `.Chart.AppVersion` if empty) | `"1.0.12"` |
 | `image.digest` | Image digest, takes precedence over `tag` if set | `""` |
 | `image.pullPolicy` | Image pull policy | `IfNotPresent` |
 | `imagePullSecrets` | Image pull secrets | `[]` |
@@ -151,7 +151,12 @@ placeholder back in place of the substituted value. Since Lightpanda 1.0.11,
 `getCookies` answers in JSON (the format `setCookies` accepts), the new
 `setCookies` tool adds cookies to the session including HttpOnly ones (a
 value may be a `$LP_*` placeholder), `extract` accepts `url`/`timeout`, and
-`goto` resolves relative URLs against the current page.
+`goto` resolves relative URLs against the current page. Since Lightpanda
+1.0.12, `getClipboard` reads what the page copied, `goto` accepts a
+`waitSelector` and returns as soon as the element exists, `detectForms`
+output is capped at 64KB by default (`maxBytes` raises it, and truncation is
+reported in `_meta` as `io.lightpanda/truncated`), and `goto`/`markdown`
+omit the page's WebMCP tools when `callPageTool` is disabled.
 
 | Parameter | Description | Default |
 | --- | --- | --- |
